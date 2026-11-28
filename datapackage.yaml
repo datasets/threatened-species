@@ -1,5 +1,8 @@
 name: threatened-species
 title: Threatened Species
+upkeep:
+  mode: frozen
+  snapshot: '2024-11-03'
 sources:
   - title: IUCN Red List of Threatened Animal Species
     path: https://www.iucnredlist.org/
