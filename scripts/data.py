@@ -10,6 +10,7 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 URL = "https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip"
@@ -27,6 +28,10 @@ CATEGORIES = {
 }
 RANKS = {"species": "", "subspecies (plantae)": "subsp.", "subspecies": "ssp.", "variety": "var."}
 MIN_ROWS = 170_000
+GROUPS = {
+    "AMPHIBIA": "Amphibians", "ANTHOZOA": "Corals and anemones", "PINOPSIDA": "Conifers", "CHONDRICHTHYES": "Sharks and rays",
+    "MAMMALIA": "Mammals", "REPTILIA": "Reptiles", "ACTINOPTERYGII": "Ray-finned fish", "AVES": "Birds",
+}
 
 
 def rows(archive, name):
@@ -34,6 +39,21 @@ def rows(archive, name):
         text = io.TextIOWrapper(raw, encoding="utf-8", newline="\n")
         for line in text:
             yield [cell.strip() for cell in line.rstrip("\n").split("\t")]
+
+
+def write_groups():
+    """Share of threatened species in eight animal and plant classes, for the chart: data/threatened-by-group.csv."""
+    assessed, threatened = Counter(), Counter()
+    with OUTPUT.open(newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["class_name"] in GROUPS and not r["infra_rank"]:
+                assessed[r["class_name"]] += 1
+                threatened[r["class_name"]] += r["category"] in ("CR", "EN", "VU")
+    with OUTPUT.with_name("threatened-by-group.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["species_group", "species_assessed", "species_threatened", "percent_threatened"])
+        for c in sorted(assessed, key=lambda c: -threatened[c] / assessed[c]):
+            writer.writerow([GROUPS[c], assessed[c], threatened[c], round(100 * threatened[c] / assessed[c], 1)])
 
 
 def build(path):
@@ -54,6 +74,7 @@ def build(path):
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(FIELDS)
         writer.writerows(out)
+    write_groups()
     print(f"Wrote {len(out)} rows")
 
 
