@@ -48,5 +48,25 @@ resources:
           description: "EX extinct, EW extinct in the wild, CR critically endangered, EN endangered, VU vulnerable, NT near threatened, LC least concern, DD data deficient; LR/nt, LR/lc and LR/cd are older categories. CR, EN and VU count as threatened."
         - name: main_common_name
           type: string
+  - name: threatened-by-group
+    type: table
+    path: data/threatened-by-group.csv
+    scheme: file
+    format: csv
+    mediaType: text/csv
+    encoding: utf-8
+    description: "Share of assessed species that are threatened in eight well-known groups, counted from the main file (species only, no subspecies)."
+    schema:
+      fields:
+        - name: species_group
+          type: string
+          description: "Everyday name of the taxonomic class."
+        - name: species_assessed
+          type: integer
+        - name: species_threatened
+          type: integer
+          description: "Species listed as critically endangered, endangered or vulnerable."
+        - name: percent_threatened
+          type: number
 views:
-  - {"name": "species-by-category", "title": "Nearly 50,000 species are threatened with extinction", "resources": ["threatened-species"], "specType": "vega-lite", "spec": {"width": "container", "height": 300, "transform": [{"filter": "!datum.infra_rank"}, {"calculate": "datum.category == 'EX' ? 'Extinct' : datum.category == 'EW' ? 'Extinct in the wild' : datum.category == 'CR' ? 'Critically endangered' : datum.category == 'EN' ? 'Endangered' : datum.category == 'VU' ? 'Vulnerable' : datum.category == 'NT' ? 'Near threatened' : datum.category == 'LC' ? 'Least concern' : datum.category == 'DD' ? 'Data deficient' : 'Lower risk (old category)'", "as": "Red List category"}, {"calculate": "indexof(['CR','EN','VU'], datum.category) >= 0 ? 'Threatened' : 'Other'", "as": "group"}, {"aggregate": [{"op": "count", "as": "species"}], "groupby": ["Red List category", "group"]}], "layer": [{"mark": {"type": "bar"}, "encoding": {"y": {"field": "Red List category", "type": "nominal", "sort": ["Extinct", "Extinct in the wild", "Critically endangered", "Endangered", "Vulnerable", "Near threatened", "Least concern", "Data deficient", "Lower risk (old category)"], "axis": {"title": null}}, "x": {"field": "species", "type": "quantitative", "axis": {"title": "Species", "labels": false, "ticks": false, "grid": false}}, "color": {"field": "group", "type": "nominal", "legend": null, "scale": {"domain": ["Threatened", "Other"], "range": ["#111827", "#8b929d"]}}, "tooltip": [{"field": "Red List category", "type": "nominal"}, {"field": "species", "type": "quantitative", "format": ",", "title": "Species"}]}}, {"mark": {"type": "text", "align": "left", "dx": 4, "fontSize": 11}, "encoding": {"y": {"field": "Red List category", "type": "nominal", "sort": ["Extinct", "Extinct in the wild", "Critically endangered", "Endangered", "Vulnerable", "Near threatened", "Least concern", "Data deficient", "Lower risk (old category)"]}, "x": {"field": "species", "type": "quantitative"}, "text": {"field": "species", "type": "quantitative", "format": ","}}}]}}
+  - {"name": "threatened-by-group", "title": "More than a third of amphibians are threatened with extinction, against about one in nine birds", "description": "Share of assessed species that the IUCN lists as critically endangered, endangered or vulnerable, July 2026.", "resources": ["threatened-by-group"], "specType": "vega-lite", "spec": {"width": "container", "height": 300, "encoding": {"y": {"field": "species_group", "type": "nominal", "sort": {"field": "pct", "op": "max", "order": "descending"}, "axis": {"title": null, "labelFontSize": 13, "labelLimit": 300, "ticks": false, "domain": false}}, "x": {"field": "pct", "type": "quantitative", "axis": null, "scale": {"domain": [0, 47]}}}, "layer": [{"mark": {"type": "bar"}, "encoding": {"color": {"condition": {"test": "datum.species_group == 'Amphibians'", "value": "#f97316"}, "value": "#9ca3af"}, "tooltip": [{"field": "species_group", "type": "nominal", "title": "Group"}, {"field": "species_threatened", "type": "quantitative", "format": ",", "title": "Threatened species"}, {"field": "species_assessed", "type": "quantitative", "format": ",", "title": "Species assessed"}]}}, {"mark": {"type": "text", "align": "left", "dx": 5, "fontSize": 13, "fontWeight": "bold", "color": "#111827"}, "encoding": {"text": {"field": "t"}}}], "config": {"view": {"stroke": null}}, "transform": [{"calculate": "toNumber(datum.percent_threatened)", "as": "pct"}, {"calculate": "format(datum.pct, '.0f') + '%'", "as": "t"}]}}
